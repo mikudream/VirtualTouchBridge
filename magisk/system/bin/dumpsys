@@ -1,0 +1,71 @@
+#!/system/bin/sh
+# VirtualTouchBridge dumpsys display guard.
+#
+# black_snow polls `/system/bin/dumpsys display` very frequently.  A full
+# dumpsys display is ~185 KB and takes the DisplayManagerService dump lock;
+# repeated overlapping calls on this Samsung firmware can deadlock with
+# DisplayPowerController's runWithScissors and wedge system_server.
+#
+# Only the exact single-argument `display` command is served from a cache.
+# Every other dumpsys command is forwarded unchanged to the preserved original.
+# The cache is invalidated by VTouchCursor whenever display geometry/rotation
+# changes.  Set VT_DUMPSYS_RAW=1 for a one-off uncached call.
+
+REAL="${VT_DUMPSYS_REAL:-/system/bin/dumpsys.vt_real}"
+CACHE="${VT_DUMPSYS_CACHE:-/data/local/tmp/vtouch_dumpsys_display.cache}"
+ACTIVE="${VT_DUMPSYS_ACTIVE:-/data/local/tmp/vtouch_dumpsys_display.active}"
+LOCK_TTL=10
+
+if [ ! -x "$REAL" ]; then
+    exit 127
+fi
+
+if [ "$#" -ne 1 ] || [ "$1" != "display" ] || [ "${VT_DUMPSYS_RAW:-0}" = "1" ] || [ ! -f "$ACTIVE" ]; then
+    exec "$REAL" "$@"
+fi
+
+if [ -s "$CACHE" ]; then
+    cat "$CACHE"
+    exit $?
+fi
+
+LOCK="${CACHE}.lock"
+if [ -d "$LOCK" ]; then
+    now_s=$(date +%s 2>/dev/null)
+    lock_s=$(stat -c %Y "$LOCK" 2>/dev/null)
+    if [ -n "$now_s" ] && [ -n "$lock_s" ] && [ $((now_s - lock_s)) -ge "$LOCK_TTL" ]; then
+        rm -rf "$LOCK" 2>/dev/null
+    fi
+fi
+
+if mkdir "$LOCK" 2>/dev/null; then
+    TMP="${CACHE}.tmp.$$"
+    # One bounded real call.  Never let a blocked DisplayManagerService dump
+    # become an unbounded hang; 5 s is far below Android's ANR threshold.
+    timeout 5 "$REAL" display > "$TMP" 2>/dev/null
+    rc=$?
+    if [ "$rc" -eq 0 ] && [ -s "$TMP" ]; then
+        chmod 644 "$TMP" 2>/dev/null
+        mv "$TMP" "$CACHE"
+        rmdir "$LOCK" 2>/dev/null
+        cat "$CACHE"
+        exit $?
+    fi
+    rm -f "$TMP"
+    rmdir "$LOCK" 2>/dev/null
+    exit 1
+fi
+
+# Another process is generating the cache.  Wait briefly for it.
+i=0
+while [ "$i" -lt 55 ]; do
+    [ -s "$CACHE" ] && break
+    [ ! -d "$LOCK" ] && break
+    sleep 0.1
+    i=$((i + 1))
+done
+if [ -s "$CACHE" ]; then
+    cat "$CACHE"
+    exit $?
+fi
+exit 1

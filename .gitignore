@@ -1,0 +1,16 @@
+# Build & packaging outputs
+build/
+dist/
+__pycache__/
+*.pyc
+
+# Generated or device-extracted binaries placed inside magisk/ during build/install
+magisk/vtouch_daemon
+magisk/vtouch_cursor.dex
+magisk/system/bin/dumpsys.vt_real
+magisk/run/
+magisk/*.log
+
+# Local session logs and investigation reports
+AGY-*.md
+DSH-*.md

@@ -39,6 +39,38 @@ REBIND_ON_STOP=1
 
 [ -f "$CONF" ] && . "$CONF"
 
+find_daemon_pid() {
+    set -- $(pidof vtouch_daemon 2>/dev/null)
+    if [ -n "$1" ]; then
+        echo "$1"
+        return 0
+    fi
+    if [ -x /system/bin/pgrep ]; then
+        /system/bin/pgrep -x vtouch_daemon 2>/dev/null | head -n 1
+    fi
+}
+
+find_cursor_pid() {
+    if [ -x /system/bin/pgrep ]; then
+        /system/bin/pgrep -f '[V]TouchCursor' 2>/dev/null | head -n 1
+    else
+        pgrep -f '[V]TouchCursor' 2>/dev/null | head -n 1
+    fi
+}
+
+kill_bridge_procs() {
+    sig="$1"
+    for p in $(pidof vtouch_daemon 2>/dev/null); do
+        kill -"$sig" "$p" 2>/dev/null
+    done
+    if [ -x /system/bin/pkill ]; then
+        /system/bin/pkill -"$sig" -x vtouch_daemon 2>/dev/null
+        /system/bin/pkill -"$sig" -f '[V]TouchCursor' 2>/dev/null
+    else
+        pkill -"$sig" -f '[V]TouchCursor' 2>/dev/null
+    fi
+}
+
 stop_bridge() {
     echo "[VirtualTouchBridge] Stopping..."
     rm -f "$FLAG"
@@ -51,11 +83,9 @@ stop_bridge() {
         fi
     done
 
-    pkill -TERM -x vtouch_daemon 2>/dev/null
-    pkill -TERM -f '[V]TouchCursor' 2>/dev/null
+    kill_bridge_procs TERM
     sleep 1
-    pkill -KILL -x vtouch_daemon 2>/dev/null
-    pkill -KILL -f '[V]TouchCursor' 2>/dev/null
+    kill_bridge_procs KILL
     rm -f "$ROT_FILE" "$DUMP_ACTIVE" "$DUMP_CACHE" "$DUMP_CACHE".tmp.* 2>/dev/null
     rm -rf "$DUMP_CACHE.lock" 2>/dev/null
 
@@ -103,11 +133,9 @@ start_bridge() {
         fi
     done
 
-    pkill -TERM -x vtouch_daemon 2>/dev/null
-    pkill -TERM -f '[V]TouchCursor' 2>/dev/null
+    kill_bridge_procs TERM
     sleep 1
-    pkill -KILL -x vtouch_daemon 2>/dev/null
-    pkill -KILL -f '[V]TouchCursor' 2>/dev/null
+    kill_bridge_procs KILL
     rm -f "$LOG" "$CLOG" "$ROT_FILE" "$DUMP_ACTIVE" "$DUMP_CACHE" "$DUMP_CACHE".tmp.*
     rm -rf "$DUMP_CACHE.lock"
     touch "$FLAG"
@@ -165,12 +193,12 @@ start_bridge() {
     w=0
     DPID=""
     while [ "$w" -lt 25 ]; do
-        DPID=$(pgrep -x vtouch_daemon | head -n 1)
+        DPID=$(find_daemon_pid)
         [ -n "$DPID" ] && break
         sleep 0.2
         w=$((w + 1))
     done
-    CPID=$(pgrep -f '[V]TouchCursor' | head -n 1)
+    CPID=$(find_cursor_pid)
     if [ -n "$DPID" ]; then
         echo "[VirtualTouchBridge] 已启用 (Started)"
         echo "  daemon_pid=$DPID cursor_pid=${CPID:-none} idle_hide=${IDLE_HIDE_SEC}s"
@@ -191,7 +219,7 @@ case "${1:-toggle}" in
         stop_bridge
         ;;
     toggle|*)
-        if [ -f "$FLAG" ] || pgrep -x vtouch_daemon >/dev/null 2>&1; then
+        if [ -f "$FLAG" ] || [ -n "$(find_daemon_pid)" ]; then
             stop_bridge
         else
             start_bridge

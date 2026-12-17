@@ -1,7 +1,7 @@
 #!/system/bin/sh
 # customize.sh - Magisk module installer hook
 
-ui_print "- Installing VirtualTouchBridge v1.5.3 (Hardened dumpsys guard + dynamic vt_real + adaptive raw touch)"
+ui_print "- Installing VirtualTouchBridge v1.5.4 (Busybox-safe autostart + hardened dumpsys guard + dynamic vt_real)"
 
 set_perm "$MODPATH/vtouch_daemon" 0 0 0755
 set_perm "$MODPATH/vtouch_cursor.dex" 0 0 0644

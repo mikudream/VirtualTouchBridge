@@ -15,7 +15,7 @@
 - **低开销 `DisplayManagerGlobal` 同步与自适应坐标映射 (`auto` / `system` / `direct`)**：
   - 通过反射 `DisplayManagerGlobal` 直接获取显示拓扑与屏幕旋转（约 `1.5s` 检查一次），彻底摆脱高耗时的 `dumpsys SurfaceFlinger` 子进程轮询，并支持约 60Hz 的高频鼠标/光标事务合并。
   - 提供 `system`（按 Android `wm size` letterbox viewport 映射）与 `direct`（按完整 raw 轴范围映射，兼容直接 `EVIOCGRAB` 虚拟触摸节点的脚本/菜单，如 ImGui），支持 `auto` 模式每 `250ms` 自动识别或配置固定。
-- **安全可逆的 `dumpsys display` 缓存守卫 (`v1.5.3`)**：
+- **安全可逆的 `dumpsys display` 缓存守卫 (`v1.5.4`)**：
   - Magisk 模块通过 `/system/bin/dumpsys` 包装脚本，**仅在守护运行且为单参数 `dumpsys display`** 时返回静态快照缓存；其余所有 `dumpsys` 子命令以及停用模块状态均原样透传。
   - 缓存具备 `10s` 陈旧锁自动回收与 `timeout 5` 超时保护；当 `VTouchCursor` 检测到活动显示列表（含虚拟镜像屏）或分辨率/旋转变化时自动失效缓存。
   - 安装脚本（`customize.sh`）在目标设备本地自动备份原生二进制为 `dumpsys.vt_real`，安装包内不硬编码特定机型 ROM 的系统文件。
@@ -37,7 +37,7 @@ VirtualTouchBridge/
 │   ├── service.sh             # Magisk late_start 开机自启脚本
 │   ├── customize.sh           # 安装脚本：权限设置、默认配置生成、动态提取 dumpsys.vt_real
 │   ├── uninstall.sh           # 卸载清理与触控驱动恢复
-│   ├── module.prop            # 模块元数据（v1.5.3）
+│   ├── module.prop            # 模块元数据（v1.5.4）
 │   └── system/bin/dumpsys     # 仅针对单参数 display 且服务激活时的缓存包装器
 ├── build.ps1                  # 使用 Android NDK + JDK + Android SDK d8 编译二进制与 .dex
 ├── build-magisk.ps1           # 打包规范 LF 换行后的 Magisk 安装包到 dist/
@@ -58,7 +58,7 @@ VirtualTouchBridge/
 # 1. 编译 vtouch_daemon、evgrab_probe 与 vtouch_cursor.dex
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 
-# 2. 生成 Magisk 模块压缩包（dist\vtouch_bridge_v1.5.3.zip）
+# 2. 生成 Magisk 模块压缩包（dist\vtouch_bridge_v1.5.4.zip）
 powershell -ExecutionPolicy Bypass -File .\build-magisk.ps1
 ```
 
@@ -68,8 +68,8 @@ powershell -ExecutionPolicy Bypass -File .\build-magisk.ps1
 
 ### Magisk 模块安装
 ```powershell
-adb push .\dist\vtouch_bridge_v1.5.3.zip /data/local/tmp/
-adb shell "su -c 'magisk --install-module /data/local/tmp/vtouch_bridge_v1.5.3.zip'"
+adb push .\dist\vtouch_bridge_v1.5.4.zip /data/local/tmp/
+adb shell "su -c 'magisk --install-module /data/local/tmp/vtouch_bridge_v1.5.4.zip'"
 ```
 重启设备使 Magisk 挂载生效。模块首次安装会自动创建配置文件 `/data/adb/vtouch_bridge.conf`，重新刷写升级时会保留已有配置。
 

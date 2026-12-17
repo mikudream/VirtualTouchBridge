@@ -4,7 +4,7 @@ $ProjectRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BuildDir = Join-Path $ProjectRoot 'build'
 $MagiskDir = Join-Path $ProjectRoot 'magisk'
 $DistDir = Join-Path $ProjectRoot 'dist'
-$ZipOut = Join-Path $DistDir 'vtouch_bridge_v1.5.3.zip'
+$ZipOut = Join-Path $DistDir 'vtouch_bridge_v1.5.4.zip'
 
 $DaemonBin = Join-Path $BuildDir 'vtouch_daemon'
 $CursorDex = Join-Path $BuildDir 'vtouch_cursor.dex'

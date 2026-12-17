@@ -20,11 +20,22 @@ for pf in "$RUNDIR/daemon_wd.pid" "$RUNDIR/cursor_wd.pid"; do
     fi
 done
 
-pkill -TERM -x vtouch_daemon 2>/dev/null
-pkill -TERM -f '[V]TouchCursor' 2>/dev/null
+kill_bridge_procs() {
+    sig="$1"
+    for p in $(pidof vtouch_daemon 2>/dev/null); do
+        kill -"$sig" "$p" 2>/dev/null
+    done
+    if [ -x /system/bin/pkill ]; then
+        /system/bin/pkill -"$sig" -x vtouch_daemon 2>/dev/null
+        /system/bin/pkill -"$sig" -f '[V]TouchCursor' 2>/dev/null
+    else
+        pkill -"$sig" -f '[V]TouchCursor' 2>/dev/null
+    fi
+}
+
+kill_bridge_procs TERM
 sleep 1
-pkill -KILL -x vtouch_daemon 2>/dev/null
-pkill -KILL -f '[V]TouchCursor' 2>/dev/null
+kill_bridge_procs KILL
 
 if [ -n "$UNBIND_I2C_DRV" ] && [ -n "$UNBIND_I2C_DEV" ]; then
     BIND_PATH="/sys/bus/i2c/drivers/$UNBIND_I2C_DRV/bind"

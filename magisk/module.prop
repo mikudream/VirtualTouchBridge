@@ -1,6 +1,6 @@
 id=vtouch_bridge
 name=VirtualTouchBridge
-version=v1.5.3
-versionCode=9
+version=v1.5.4
+versionCode=10
 author=AGY
-description=VirtualTouchBridge v1.5.3: USB/2.4G mouse to uinput touch with BTN_MIDDLE passthrough, Top-Z reticle cursor, adaptive raw/viewport coords, dynamic dumpsys.vt_real extraction, and stale-lock-safe dumpsys display cache.
+description=VirtualTouchBridge v1.5.4: USB/2.4G mouse to uinput touch with BTN_MIDDLE passthrough, Top-Z reticle cursor, adaptive raw/viewport coords, dynamic dumpsys.vt_real extraction, stale-lock-safe dumpsys display cache, and Magisk busybox compatibility.
